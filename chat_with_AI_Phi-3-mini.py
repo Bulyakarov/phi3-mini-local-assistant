@@ -418,10 +418,25 @@ PHI-3 MINI - ПОЛНАЯ ИСТОРИЯ ДИАЛОГА
     # ---------- загрузка модели ----------
     def load_local_model(self):
         local_model_path = self.models_path / "phi3-mini"
+
+    # Если модели нет — докачиваем из Hugging Face
         if not local_model_path.exists():
-            print(f"❌ Ошибка: Папка с моделью не найдена: {local_model_path}")
-            print("💡 Укажите путь через аргумент --project или переменную PHI3_PROJECT")
-            return False
+            print(f"📥 Модель не найдена в {local_model_path}")
+            print("🔄 Скачиваю Phi-3-mini из Hugging Face (~7-8 ГБ)...")
+            try:
+                from huggingface_hub import snapshot_download
+                self.progress.start("Скачивание модели")
+                snapshot_download(
+                    repo_id="microsoft/Phi-3-mini-4k-instruct",
+                    local_dir=str(local_model_path),
+                )
+                self.progress.stop()
+                print("✅ Модель скачана")
+            except Exception as e:
+                self.progress.stop()
+                print(f"❌ Не удалось скачать модель: {e}")
+                print("💡 Проверьте интернет или укажите --project с уже скачанной моделью")
+                return False
 
         print(f"🔄 Загружаем модель из локальных файлов: {local_model_path}")
         self.progress.start("Загрузка модели")
